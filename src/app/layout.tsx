@@ -1,19 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/Header";
+import BrandMark from "@/components/BrandMark";
+import { activeProducts } from "@/data/products";
+import { siteConfig } from "@/data/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TripawAlpha — 用结构理解市场",
-  description: "专注于缠论、市场结构与系统化交易框架的研究型平台。结构胜于预测，框架优于指标。",
+  metadataBase: new URL(siteConfig.url),
+  title: {
+    default: `${siteConfig.name} · ${siteConfig.tagline}`,
+    template: `%s · ${siteConfig.name}`,
+  },
+  description: siteConfig.description,
   icons: {
-    icon: "/products/logo.png",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico" },
+    ],
   },
   openGraph: {
-    title: "TripawAlpha — 用结构理解市场",
-    description: "专注于缠论、市场结构与系统化交易框架的研究型平台。",
+    title: `${siteConfig.name} · ${siteConfig.tagline}`,
+    description: siteConfig.description,
+    url: siteConfig.url,
+    siteName: siteConfig.name,
     type: "website",
     locale: "zh_CN",
+    images: [{ url: "/products/零师PRO.jpg", alt: siteConfig.name }],
   },
 };
 
@@ -24,81 +37,113 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN" className="h-full antialiased">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-        {/* 内联关键样式，防止 CSS 加载前的白屏闪烁 */}
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `html,body{background:#fafaf8;color:#111827;font-family:"Inter","PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;margin:0;min-height:100vh}`,
-          }}
-        />
-      </head>
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col bg-[var(--color-paper)] text-[var(--color-ink)]">
         <Header />
 
-        {/* Page Content */}
         <main className="flex-1">{children}</main>
 
-        {/* ---- Global Footer ---- */}
-        <footer className="border-t border-[#e5e7eb] bg-[#ffffff]">
-          <div className="mx-auto max-w-[1040px] px-6 md:px-8 py-16">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
+        {/* Editorial Footer (Single Source of Truth from products.ts + site.ts) */}
+        <footer className="border-t border-[var(--color-rule)] bg-[var(--color-paper-card)]">
+          <div className="mx-auto max-w-[1160px] px-6 md:px-10 py-16">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
               {/* Brand */}
-              <div className="md:col-span-1">
-                <Link href="/" className="flex items-center gap-2.5 font-bold text-lg text-[#111827] mb-3">
-                  <img src="/products/logo.png" alt="TripawAlpha" className="w-7 h-7 rounded-md object-contain" />
-                  TripawAlpha
+              <div className="md:col-span-4">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-2.5 font-bold text-lg text-[var(--color-ink)] mb-4"
+                >
+                  <BrandMark size={24} />
+                  <span>
+                    Tripaw<span className="text-[var(--color-gold)]">Alpha</span>
+                  </span>
                 </Link>
-                <p className="text-sm text-[#6b7280] leading-relaxed max-w-xs">
-                  用结构理解市场<br />
-                  <span className="text-[#9ca3af]">Structure over prediction.</span>
+                <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed max-w-xs mb-3">
+                  {siteConfig.tagline}。专注于缠论、零师同构笔与系统化交易框架。
+                </p>
+                <p className="font-mono text-xs text-[var(--color-ink-subtle)]">
+                  {siteConfig.englishTagline}
                 </p>
               </div>
 
-              {/* Products */}
-              <div>
-                <h4 className="text-sm font-semibold text-[#111827] mb-4">产品</h4>
-                <ul className="space-y-3">
-                  <li><Link href="/product/product-pro" className="text-sm text-[#6b7280] hover:text-[#111827] transition-colors">Pro 套餐</Link></li>
-                  <li><Link href="/product/product-04" className="text-sm text-[#6b7280] hover:text-[#111827] transition-colors">零师研习资料库</Link></li>
-                  <li><Link href="/product/product-03" className="text-sm text-[#6b7280] hover:text-[#111827] transition-colors">波动猎手指标</Link></li>
-                  <li><Link href="/product/product-02" className="text-sm text-[#6b7280] hover:text-[#111827] transition-colors">缠缠缠工具包</Link></li>
-                  <li><Link href="/product/product-01" className="text-sm text-[#6b7280] hover:text-[#111827] transition-colors">同构笔操盘图谱</Link></li>
+              {/* Products (dynamic from activeProducts) */}
+              <div className="md:col-span-4">
+                <h4 className="font-mono text-xs font-bold tracking-[0.12em] text-[var(--color-gold)] uppercase mb-4">
+                  产品体系
+                </h4>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-4">
+                  {activeProducts.map((p) => (
+                    <li key={p.id}>
+                      <Link
+                        href={`/product/${p.id}`}
+                        className="text-sm text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] transition-colors"
+                      >
+                        {p.name}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
-              {/* Research */}
-              <div>
-                <h4 className="text-sm font-semibold text-[#111827] mb-4">研究方向</h4>
-                <ul className="space-y-3">
-                  <li><span className="text-sm text-[#6b7280]">缠论</span></li>
-                  <li><span className="text-sm text-[#6b7280]">市场结构</span></li>
-                  <li><span className="text-sm text-[#6b7280]">价格行为 (SMC)</span></li>
-                  <li><span className="text-sm text-[#6b7280]">交易心理</span></li>
-                  <li><span className="text-sm text-[#6b7280]">系统化交易</span></li>
+              {/* Research Focus */}
+              <div className="md:col-span-2">
+                <h4 className="font-mono text-xs font-bold tracking-[0.12em] text-[var(--color-gold)] uppercase mb-4">
+                  研究方向
+                </h4>
+                <ul className="space-y-2.5 text-sm text-[var(--color-ink-muted)]">
+                  <li>零师同构笔</li>
+                  <li>缠论与市场结构</li>
+                  <li>价格行为 (SMC)</li>
+                  <li>交易心理与纪律</li>
+                  <li>系统化交易框架</li>
                 </ul>
               </div>
 
               {/* Contact */}
-              <div>
-                <h4 className="text-sm font-semibold text-[#111827] mb-4">联系</h4>
-                <ul className="space-y-3">
-                  <li><span className="text-sm text-[#6b7280]">微信：Kxkkk2020</span></li>
-                  <li><Link href="https://mp.weixin.qq.com/s/fsXZEaC5BgyjALn1twlO3w" className="text-sm text-[#6b7280] hover:text-[#111827] transition-colors">公众号</Link></li>
-                  <li><Link href="/" className="text-sm text-[#6b7280] hover:text-[#111827] transition-colors">首页</Link></li>
-                  <li><Link href="/#faq" className="text-sm text-[#6b7280] hover:text-[#111827] transition-colors">常见问题</Link></li>
+              <div className="md:col-span-2">
+                <h4 className="font-mono text-xs font-bold tracking-[0.12em] text-[var(--color-gold)] uppercase mb-4">
+                  联系与入口
+                </h4>
+                <ul className="space-y-2.5 text-sm text-[var(--color-ink-muted)]">
+                  <li className="font-mono text-[var(--color-ink)]">
+                    微信：{siteConfig.wechat}
+                  </li>
+                  <li>
+                    <a
+                      href={siteConfig.gongzhonghaoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[var(--color-ink)] transition-colors"
+                    >
+                      公众号：{siteConfig.chineseName}
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href={siteConfig.proToolUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[var(--color-ink)] transition-colors"
+                    >
+                      Pro 画线工具登录
+                    </a>
+                  </li>
+                  <li>
+                    <Link
+                      href="/#faq"
+                      className="hover:text-[var(--color-ink)] transition-colors"
+                    >
+                      常见问题
+                    </Link>
+                  </li>
                 </ul>
               </div>
             </div>
 
-            {/* Copyright */}
-            <div className="mt-12 pt-8 border-t border-[#e5e7eb] text-center text-sm text-[#9ca3af]">
-              &copy; {new Date().getFullYear()} TripawAlpha. All rights reserved.
+            <div className="mt-14 pt-6 border-t border-[var(--color-rule-light)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--color-ink-subtle)] font-mono">
+              <span>
+                &copy; {new Date().getFullYear()} {siteConfig.name} · {siteConfig.chineseName}. All rights reserved.
+              </span>
+              <span>仅作交易框架研究与工具辅助，不构成任何投资建议</span>
             </div>
           </div>
         </footer>
