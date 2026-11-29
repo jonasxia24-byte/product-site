@@ -36,7 +36,7 @@ function ProductCard({ product }: { product: Product }) {
           {product.tag && (
             <span
               className={`px-2 py-0.5 font-semibold tracking-wide ${
-                product.tag === "已售 100+"
+                product.tag === "已售 100+" || product.tag === "限时预售"
                   ? "bg-[var(--color-gold)] text-[var(--color-paper)]"
                   : "bg-[var(--color-paper)] border border-[var(--color-rule)] text-[var(--color-ink)]"
               }`}
@@ -66,12 +66,26 @@ function ProductCard({ product }: { product: Product }) {
           </div>
         )}
 
-        <div className="pt-4 border-t border-[var(--color-rule-light)] flex items-center justify-between">
-          <div className="flex items-baseline gap-0.5 tabular-nums text-[var(--color-ink)]">
-            <span className="text-xs font-mono text-[var(--color-ink-subtle)]">¥</span>
-            <span className="font-mono text-xl font-bold">{product.price}</span>
+        <div className="pt-4 border-t border-[var(--color-rule-light)] flex items-end justify-between gap-2">
+          <div>
+            <div className="flex items-baseline gap-2 tabular-nums text-[var(--color-ink)]">
+              <div className="flex items-baseline gap-0.5">
+                <span className="text-xs font-mono text-[var(--color-ink-subtle)]">¥</span>
+                <span className="font-mono text-xl font-bold">{product.price}</span>
+              </div>
+              {product.originalPrice && (
+                <span className="font-mono text-xs text-[var(--color-ink-subtle)] line-through">
+                  ¥{product.originalPrice}
+                </span>
+              )}
+            </div>
+            {product.priceNote && (
+              <div className="text-[11px] font-medium text-[var(--color-gold)] mt-0.5 leading-tight">
+                {product.priceNote}
+              </div>
+            )}
           </div>
-          <span className="text-xs font-mono font-semibold text-[var(--color-ink-muted)] group-hover:text-[var(--color-ink)] transition-colors inline-flex items-center gap-1">
+          <span className="text-xs font-mono font-semibold text-[var(--color-ink-muted)] group-hover:text-[var(--color-ink)] transition-colors inline-flex items-center gap-1 shrink-0 pb-0.5">
             查看详情
             <span className="group-hover:translate-x-0.5 transition-transform">→</span>
           </span>

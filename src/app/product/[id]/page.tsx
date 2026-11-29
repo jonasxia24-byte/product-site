@@ -18,9 +18,12 @@ export async function generateMetadata({
   if (!product) {
     return { title: "产品不存在" };
   }
+  const priceDesc = product.originalPrice
+    ? `售价 ¥${product.price}（原价 ¥${product.originalPrice}）`
+    : `售价 ¥${product.price}`;
   return {
     title: product.name,
-    description: `${product.subtitle} · 售价 ¥${product.price}`,
+    description: `${product.subtitle} · ${priceDesc}`,
     openGraph: {
       title: `${product.name} · ${siteConfig.name}`,
       description: product.subtitle,
@@ -103,25 +106,40 @@ export default async function ProductPage({
                 </ul>
               )}
 
-              <div className="flex flex-wrap items-center gap-5 pt-6 border-t border-[var(--color-rule)]">
-                <span className="font-mono text-3xl md:text-4xl font-bold text-[var(--color-ink)]">
-                  ¥{product.price}
-                </span>
-                <a
-                  href="#purchase"
-                  className="inline-flex items-center gap-2 h-11 px-6 text-sm font-bold text-[var(--color-paper)] bg-[var(--color-ink)] hover:bg-[#2a2926] transition-colors"
-                >
-                  获取 / 购买方式 ↓
-                </a>
-                {product.articleUrl && (
+              <div className="pt-6 border-t border-[var(--color-rule)]">
+                <div className="flex flex-wrap items-center gap-5">
+                  <div className="flex items-baseline gap-2.5 tabular-nums">
+                    <span className="font-mono text-3xl md:text-4xl font-bold text-[var(--color-ink)]">
+                      ¥{product.price}
+                    </span>
+                    {product.originalPrice && (
+                      <span className="font-mono text-lg text-[var(--color-ink-subtle)] line-through">
+                        ¥{product.originalPrice}
+                      </span>
+                    )}
+                  </div>
                   <a
-                    href={product.articleUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 h-11 px-5 text-sm font-semibold text-[var(--color-ink)] border border-[var(--color-rule)] bg-[var(--color-paper-card)] hover:border-[var(--color-ink)] transition-colors"
+                    href="#purchase"
+                    className="inline-flex items-center gap-2 h-11 px-6 text-sm font-bold text-[var(--color-paper)] bg-[var(--color-ink)] hover:bg-[#2a2926] transition-colors"
                   >
-                    阅读公众号深度介绍 ↗
+                    获取 / 购买方式 ↓
                   </a>
+                  {product.articleUrl && (
+                    <a
+                      href={product.articleUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 h-11 px-5 text-sm font-semibold text-[var(--color-ink)] border border-[var(--color-rule)] bg-[var(--color-paper-card)] hover:border-[var(--color-ink)] transition-colors"
+                    >
+                      阅读公众号深度介绍 ↗
+                    </a>
+                  )}
+                </div>
+                {product.priceNote && (
+                  <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-xs font-semibold text-[var(--color-gold)]">
+                    <span>限时说明：</span>
+                    <span>{product.priceNote}</span>
+                  </div>
                 )}
               </div>
             </div>
@@ -175,6 +193,32 @@ export default async function ProductPage({
               )}
             </div>
 
+            {/* Gallery Showcase */}
+            {product.gallery && product.gallery.length > 0 && (
+              <div className="mt-8">
+                <h3 className="font-editorial text-lg md:text-xl font-bold text-[var(--color-ink)] pb-3 mb-5 border-b border-[var(--color-rule)]">
+                  实书外观与视觉预览
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {product.gallery.map((item) => (
+                    <figure
+                      key={item.src}
+                      className="bg-[var(--color-paper-card)] border border-[var(--color-rule)] p-3"
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.caption}
+                        className="w-full h-auto object-contain"
+                      />
+                      <figcaption className="mt-2.5 text-xs text-[var(--color-ink-muted)] leading-relaxed">
+                        {item.caption}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Pro Tool Login Block */}
             {product.link && (
               <div className="mt-8 bg-[var(--color-paper-card)] border border-[var(--color-gold)] p-7 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
@@ -211,7 +255,8 @@ export default async function ProductPage({
                 微信联系获取
               </h2>
               <p className="text-xs text-[var(--color-ink-muted)] leading-relaxed mb-5">
-                扫码或复制微信号添加猫哥，备注需要「{product.name}」，付款后 1 小时内交付并拉入答疑群。
+                {product.orderNote ||
+                  `扫码或复制微信号添加猫哥，备注需要「${product.name}」，付款后 1 小时内交付并拉入答疑群。`}
               </p>
 
               <img
@@ -223,7 +268,7 @@ export default async function ProductPage({
               <WechatAction className="w-full mb-3" />
 
               <p className="text-[11px] text-[var(--color-ink-subtle)]">
-                虚拟数字资料与工具，一经交付不退不换
+                {product.refundNote || "虚拟数字资料与工具，一经交付不退不换"}
               </p>
             </div>
           </aside>
