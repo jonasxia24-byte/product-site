@@ -199,7 +199,13 @@ export default async function ProductPage({
                 <h3 className="font-editorial text-lg md:text-xl font-bold text-[var(--color-ink)] pb-3 mb-5 border-b border-[var(--color-rule)]">
                   实书外观与视觉预览
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div
+                  className={
+                    product.gallery.length === 1
+                      ? "max-w-[540px]"
+                      : "grid grid-cols-1 sm:grid-cols-2 gap-6"
+                  }
+                >
                   {product.gallery.map((item) => (
                     <figure
                       key={item.src}

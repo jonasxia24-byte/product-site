@@ -36,7 +36,7 @@ function ProductCard({ product }: { product: Product }) {
           {product.tag && (
             <span
               className={`px-2 py-0.5 font-semibold tracking-wide ${
-                product.tag === "已售 100+" || product.tag === "限时预售"
+                product.tag === "已售 100+" || product.tag === "典藏实体书"
                   ? "bg-[var(--color-gold)] text-[var(--color-paper)]"
                   : "bg-[var(--color-paper)] border border-[var(--color-rule)] text-[var(--color-ink)]"
               }`}
