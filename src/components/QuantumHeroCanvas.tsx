@@ -5,11 +5,11 @@ import * as THREE from "three";
 
 /**
  * Precision Quantum Astrolabe & Fibonacci Wave Field
- * Crafted for warm archival paper (#F5F2EB):
- * - Atmospheric paper fog (THREE.FogExp2) so back-edges naturally dissolve into paper
- * - Custom GLSL circular point shader (zero square-pixel artifacts on any GPU)
- * - Concentric chronometer/astrolabe rings with fine degree ticks
- * - Golden-spiral (phyllotaxis) quantum wave field (zero mechanical vertical grid stripes)
+ * Engineered for warm archival paper (#F5F2EB) with zero off-screen GPU waste:
+ * - IntersectionObserver + Page Visibility pause: 0% GPU/CPU usage once scrolled past Hero
+ * - Cached bounding rect (zero layout reflow on pointermove)
+ * - WebGL context-loss & restore resilience for mobile / WeChat WebView
+ * - Custom GLSL circular point shader + paper-colored FogExp2 depth dissolve
  */
 export default function QuantumHeroCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -29,22 +29,22 @@ export default function QuantumHeroCanvas() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobile,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: "low-power",
       });
     } catch {
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.setClearColor(0xf5f2eb, 0);
-    container.appendChild(renderer.domElement);
+    const canvas = renderer.domElement;
+    container.appendChild(canvas);
 
     const scene = new THREE.Scene();
-    // Paper-colored atmospheric depth fog makes rear geometry fade like ink wash
     scene.fog = new THREE.FogExp2(0xf5f2eb, 0.055);
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 80);
@@ -53,7 +53,6 @@ export default function QuantumHeroCanvas() {
     const world = new THREE.Group();
     scene.add(world);
 
-    // Sculptural astrolabe positioned cleanly in the right-hand editorial space
     const sculpture = new THREE.Group();
     const getOffsetX = (w: number) => (w < 768 ? 0 : w < 1100 ? 1.85 : 2.55);
     const getOffsetY = (w: number) => (w < 768 ? 0.35 : 0.08);
@@ -64,7 +63,6 @@ export default function QuantumHeroCanvas() {
     const colorGold = new THREE.Color("#9A7432");
     const colorWarmGray = new THREE.Color("#8A8375");
 
-    // Helper: Custom anti-aliased circular disc ShaderMaterial (never renders squares!)
     function createDiscPointsMaterial(sizePx: number, opacity: number) {
       return new THREE.ShaderMaterial({
         transparent: true,
@@ -109,10 +107,8 @@ export default function QuantumHeroCanvas() {
       });
     }
 
-    // ------------------------------------------------------------
-    // 1. Fibonacci / Phyllotaxis Quantum Wave Horizon (No Grid Stripes!)
-    // ------------------------------------------------------------
-    const waveCount = isMobile ? 380 : 760;
+    // 1. Fibonacci Quantum Wave Horizon
+    const waveCount = isMobile ? 340 : 720;
     const waveGeo = new THREE.BufferGeometry();
     const basePos = new Float32Array(waveCount * 3);
     const wavePos = new Float32Array(waveCount * 3);
@@ -125,7 +121,6 @@ export default function QuantumHeroCanvas() {
       const radius = Math.sqrt(t) * (isMobile ? 7.0 : 9.2);
       const angle = i * goldenAngle;
 
-      // Center the spiral below the sculpture on the right so left text stays pure paper
       const cx = (isMobile ? 0 : 2.2) + Math.cos(angle) * radius;
       const cz = -0.8 + Math.sin(angle) * (radius * 0.68);
       const cy = -2.35;
@@ -155,9 +150,7 @@ export default function QuantumHeroCanvas() {
     const wavePoints = new THREE.Points(waveGeo, waveMat);
     world.add(wavePoints);
 
-    // ------------------------------------------------------------
     // 2. Precision Astrolabe Gimbal Rings + Degree Ticks
-    // ------------------------------------------------------------
     const disposables: Array<{ dispose: () => void }> = [waveGeo, waveMat];
 
     function buildAstrolabeRing(
@@ -172,12 +165,13 @@ export default function QuantumHeroCanvas() {
       const group = new THREE.Group();
       group.rotation.set(tiltX, tiltY, tiltZ);
 
-      // Smooth circle loop
-      const segs = 160;
+      const segs = 144;
       const circlePts: THREE.Vector3[] = [];
       for (let i = 0; i < segs; i++) {
         const a = (i / segs) * Math.PI * 2;
-        circlePts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0));
+        circlePts.push(
+          new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0)
+        );
       }
       const circleGeo = new THREE.BufferGeometry().setFromPoints(circlePts);
       const circleMat = new THREE.LineBasicMaterial({
@@ -188,7 +182,6 @@ export default function QuantumHeroCanvas() {
       group.add(new THREE.LineLoop(circleGeo, circleMat));
       disposables.push(circleGeo, circleMat);
 
-      // Fine chronometer degree ticks along the ring
       if (tickCount > 0) {
         const tickPts: THREE.Vector3[] = [];
         for (let i = 0; i < tickCount; i++) {
@@ -219,8 +212,7 @@ export default function QuantumHeroCanvas() {
     const ringInner = buildAstrolabeRing(1.72, colorGold, 0.32, 0, 0.32, -0.55, 0.75);
     sculpture.add(ringOuter, ringMid, ringInner);
 
-    // Gliding spherical satellites on the rings
-    const satGeo = new THREE.SphereGeometry(0.052, 24, 24);
+    const satGeo = new THREE.SphereGeometry(0.052, 20, 20);
     const satGoldMat = new THREE.MeshBasicMaterial({ color: colorGold });
     const satInkMat = new THREE.MeshBasicMaterial({ color: colorInk });
     disposables.push(satGeo, satGoldMat, satInkMat);
@@ -230,9 +222,7 @@ export default function QuantumHeroCanvas() {
     ringOuter.add(sat1);
     ringMid.add(sat2);
 
-    // ------------------------------------------------------------
     // 3. Sculptural Polyhedron Core + Smooth Circular Vertex Nodes
-    // ------------------------------------------------------------
     const polyGroup = new THREE.Group();
     sculpture.add(polyGroup);
 
@@ -243,11 +233,9 @@ export default function QuantumHeroCanvas() {
       transparent: true,
       opacity: 0.35,
     });
-    const icoWire = new THREE.LineSegments(icoEdges, icoMat);
-    polyGroup.add(icoWire);
+    polyGroup.add(new THREE.LineSegments(icoEdges, icoMat));
     disposables.push(icoGeo, icoEdges, icoMat);
 
-    // Extract the 12 unique vertices of the icosahedron for crisp circular nodes
     const rawPos = icoGeo.attributes.position;
     const uniqueVerts: THREE.Vector3[] = [];
     for (let i = 0; i < rawPos.count; i++) {
@@ -275,17 +263,14 @@ export default function QuantumHeroCanvas() {
     vertGeo.setAttribute("aScale", new THREE.BufferAttribute(vScale, 1));
 
     const vertMat = createDiscPointsMaterial(8.5, 0.88);
-    const vertPoints = new THREE.Points(vertGeo, vertMat);
-    polyGroup.add(vertPoints);
+    polyGroup.add(new THREE.Points(vertGeo, vertMat));
     disposables.push(vertGeo, vertMat);
 
-    // Subtle warm-gold nucleus sphere + soft halo
-    const nucleusGeo = new THREE.SphereGeometry(0.085, 24, 24);
+    const nucleusGeo = new THREE.SphereGeometry(0.085, 20, 20);
     const nucleusMat = new THREE.MeshBasicMaterial({ color: colorGold });
-    const nucleus = new THREE.Mesh(nucleusGeo, nucleusMat);
-    sculpture.add(nucleus);
+    sculpture.add(new THREE.Mesh(nucleusGeo, nucleusMat));
 
-    const haloGeo = new THREE.RingGeometry(0.16, 0.175, 48);
+    const haloGeo = new THREE.RingGeometry(0.16, 0.175, 40);
     const haloMat = new THREE.MeshBasicMaterial({
       color: colorGold,
       transparent: true,
@@ -296,16 +281,19 @@ export default function QuantumHeroCanvas() {
     sculpture.add(halo);
     disposables.push(nucleusGeo, nucleusMat, haloGeo, haloMat);
 
-    // ------------------------------------------------------------
-    // Pointer Interaction & Smooth Spring Inertia
-    // ------------------------------------------------------------
+    // Cached bounding rect to avoid synchronous DOM reflow on pointermove
+    let cachedRect = container.getBoundingClientRect();
+    const refreshRect = () => {
+      if (container) cachedRect = container.getBoundingClientRect();
+    };
+
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
     let pulse = 0;
 
     function onPointerMove(e: PointerEvent) {
-      const rect = container!.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+      if (!cachedRect.width || !cachedRect.height) return;
+      const nx = ((e.clientX - cachedRect.left) / cachedRect.width) * 2 - 1;
+      const ny = -(((e.clientY - cachedRect.top) / cachedRect.height) * 2 - 1);
       pointer.targetX = Math.max(-1, Math.min(1, nx));
       pointer.targetY = Math.max(-1, Math.min(1, ny));
     }
@@ -319,55 +307,41 @@ export default function QuantumHeroCanvas() {
       pulse = 1.0;
     }
 
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    container.addEventListener("pointermove", onPointerMove, { passive: true });
     container.addEventListener("pointerleave", onPointerLeave);
     container.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("scroll", refreshRect, { passive: true });
 
-    const resizeObserver = new ResizeObserver(() => {
-      if (!container) return;
-      width = container.clientWidth || window.innerWidth;
-      height = container.clientHeight || 720;
-      camera.aspect = width / height;
-      camera.position.z = width < 768 ? 11.8 : 9.8;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
-      sculpture.position.set(getOffsetX(width), getOffsetY(width), 0);
-    });
-    resizeObserver.observe(container);
-
-    const clock = new THREE.Clock();
+    let elapsed = 0;
+    let lastTs = performance.now();
     let rafId = 0;
+    let inViewport = true;
+    let contextLost = false;
 
-    function updateScene(elapsed: number) {
+    function updateScene(t: number) {
       pointer.x += (pointer.targetX - pointer.x) * 0.045;
       pointer.y += (pointer.targetY - pointer.y) * 0.045;
       pulse *= 0.93;
 
-      // Polyhedron slow architectural rotation + pointer response
-      polyGroup.rotation.y = elapsed * 0.11 + pointer.x * 0.48;
-      polyGroup.rotation.x = elapsed * 0.065 - pointer.y * 0.32;
+      polyGroup.rotation.y = t * 0.11 + pointer.x * 0.48;
+      polyGroup.rotation.x = t * 0.065 - pointer.y * 0.32;
 
-      // Independent gimbal precessions
-      ringOuter.rotation.z = 0.1 + elapsed * 0.045 + pointer.x * 0.15;
-      ringMid.rotation.x = -0.62 + Math.sin(elapsed * 0.22) * 0.12 - pointer.y * 0.18;
-      ringInner.rotation.y = -0.55 + elapsed * 0.08;
+      ringOuter.rotation.z = 0.1 + t * 0.045 + pointer.x * 0.15;
+      ringMid.rotation.x = -0.62 + Math.sin(t * 0.22) * 0.12 - pointer.y * 0.18;
+      ringInner.rotation.y = -0.55 + t * 0.08;
 
-      // Halo faces camera with gentle breathing
       halo.lookAt(camera.position);
-      halo.scale.setScalar(1 + Math.sin(elapsed * 1.6) * 0.1 + pulse * 0.45);
+      halo.scale.setScalar(1 + Math.sin(t * 1.6) * 0.1 + pulse * 0.45);
       sculpture.scale.setScalar(1 + pulse * 0.055);
 
-      // Orbiting satellites
-      const a1 = elapsed * 0.36 + pulse * 0.9;
+      const a1 = t * 0.36 + pulse * 0.9;
       sat1.position.set(Math.cos(a1) * 2.85, Math.sin(a1) * 2.85, 0);
-      const a2 = -elapsed * 0.26 + 2.2 - pulse * 0.7;
+      const a2 = -t * 0.26 + 2.2 - pulse * 0.7;
       sat2.position.set(Math.cos(a2) * 2.32, Math.sin(a2) * 2.32, 0);
 
-      // World gentle tilt
       world.rotation.y = pointer.x * 0.06;
       world.rotation.x = -pointer.y * 0.04;
 
-      // Undulate Fibonacci wave horizon
       const posAttr = waveGeo.attributes.position as THREE.BufferAttribute;
       const arr = posAttr.array as Float32Array;
       const px = pointer.x * 6.0;
@@ -378,41 +352,123 @@ export default function QuantumHeroCanvas() {
         const by = basePos[i * 3 + 1];
         const bz = basePos[i * 3 + 2];
 
-        const distFromCore = Math.sqrt((bx - 2.2) * (bx - 2.2) + (bz + 0.8) * (bz + 0.8));
-        const ripple = Math.sin(distFromCore * 0.85 - elapsed * 0.85) * 0.24;
-        const swell = Math.cos(bx * 0.35 + elapsed * 0.4) * 0.14;
+        const distFromCore = Math.sqrt(
+          (bx - 2.2) * (bx - 2.2) + (bz + 0.8) * (bz + 0.8)
+        );
+        const ripple = Math.sin(distFromCore * 0.85 - t * 0.85) * 0.24;
+        const swell = Math.cos(bx * 0.35 + t * 0.4) * 0.14;
 
         const dx = bx - px;
         const dz = bz - pz;
-        const lift = Math.exp(-(dx * dx + dz * dz) * 0.16) * (0.48 + pulse * 0.7);
+        const lift =
+          Math.exp(-(dx * dx + dz * dz) * 0.16) * (0.48 + pulse * 0.7);
 
         arr[i * 3 + 1] = by + ripple + swell + lift;
       }
       posAttr.needsUpdate = true;
     }
 
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+      if (prefersReducedMotion || !inViewport || document.hidden || contextLost) {
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+      lastTs = now;
+      elapsed += dt;
+      updateScene(elapsed);
+      renderer.render(scene, camera);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (prefersReducedMotion || rafId || !inViewport || document.hidden || contextLost) {
+        return;
+      }
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (!container) return;
+      width = container.clientWidth || window.innerWidth;
+      height = container.clientHeight || 720;
+      refreshRect();
+      camera.aspect = width / height;
+      camera.position.z = width < 768 ? 11.8 : 9.8;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      sculpture.position.set(getOffsetX(width), getOffsetY(width), 0);
+      if (prefersReducedMotion && !contextLost) {
+        renderer.render(scene, camera);
+      }
+    });
+    resizeObserver.observe(container);
+
+    const visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          inViewport = entry.isIntersecting;
+          if (inViewport) startLoop();
+          else stopLoop();
+        });
+      },
+      { threshold: 0.01 }
+    );
+    visibilityObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      stopLoop();
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      if (prefersReducedMotion) {
+        updateScene(1.8);
+        renderer.render(scene, camera);
+      } else {
+        startLoop();
+      }
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("webglcontextrestored", onContextRestored);
+
     if (prefersReducedMotion) {
       updateScene(1.8);
       renderer.render(scene, camera);
     } else {
-      const animate = () => {
-        rafId = requestAnimationFrame(animate);
-        updateScene(clock.getElapsedTime());
-        renderer.render(scene, camera);
-      };
-      animate();
+      startLoop();
     }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
       resizeObserver.disconnect();
-      window.removeEventListener("pointermove", onPointerMove);
+      visibilityObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("scroll", refreshRect);
+      container.removeEventListener("pointermove", onPointerMove);
       container.removeEventListener("pointerleave", onPointerLeave);
       container.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
+      if (canvas.parentNode === container) {
+        container.removeChild(canvas);
       }
     };
   }, []);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/data/site";
 
 interface WechatActionProps {
@@ -15,55 +15,82 @@ export default function WechatAction({
   className = "",
 }: WechatActionProps) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  function markCopied() {
+    setCopied(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 2800);
+  }
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(siteConfig.wechat);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2600);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(siteConfig.wechat);
+        markCopied();
+        return;
+      }
     } catch {
-      // Fallback for older browsers / restricted contexts
-      const input = document.createElement("input");
-      input.value = siteConfig.wechat;
-      document.body.appendChild(input);
-      input.select();
-      document.execCommand("copy");
-      document.body.removeChild(input);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2600);
+      // Fall through to safe fixed-position textarea fallback
     }
+
+    // iOS / WeChat WebView safe copy: readOnly + fixed offscreen prevents keyboard popup & scroll jump
+    const textarea = document.createElement("textarea");
+    textarea.value = siteConfig.wechat;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "0";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus({ preventScroll: true });
+    textarea.select();
+    textarea.setSelectionRange(0, siteConfig.wechat.length);
+    try {
+      document.execCommand("copy");
+    } finally {
+      document.body.removeChild(textarea);
+    }
+    markCopied();
   }
 
   const base =
-    "inline-flex items-center justify-center gap-2 h-12 px-7 text-sm font-semibold tracking-wide transition-colors cursor-pointer select-none";
+    "inline-flex items-center justify-center gap-2 min-h-[44px] h-11 px-6 text-sm font-semibold tracking-wide transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] cursor-pointer select-none";
   const styles =
     variant === "primary"
       ? copied
-        ? "bg-[var(--color-blue)] text-[var(--color-paper)]"
-        : "bg-[var(--color-ink)] text-[var(--color-paper)] hover:bg-[#2a2926]"
+        ? "bg-[var(--color-blue)] text-white border border-[var(--color-blue)]"
+        : "bg-[var(--color-ink)] text-[var(--color-paper)] border border-[var(--color-ink)] [@media(hover:hover)]:hover:bg-[#2a2926]"
       : copied
-        ? "border border-[var(--color-blue)] text-[var(--color-blue)] bg-[var(--color-paper-card)]"
-        : "border border-[var(--color-ink)] text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)]";
+        ? "border border-[var(--color-blue)] text-[var(--color-blue)] bg-[var(--color-blue-soft)]"
+        : "border border-[var(--color-ink)] text-[var(--color-ink)] bg-[var(--color-paper-card)] [@media(hover:hover)]:hover:bg-[var(--color-ink)] [@media(hover:hover)]:hover:text-[var(--color-paper)]";
 
   return (
     <button
       type="button"
       onClick={handleCopy}
+      aria-live="polite"
       className={`${base} ${styles} ${className}`}
     >
       {copied ? (
         <>
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />
           </svg>
-          已复制 {siteConfig.wechat}，去微信粘贴添加
+          <span>已复制 {siteConfig.wechat} · 去微信添加</span>
         </>
       ) : (
         <>
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
-          {label}
+          <span>{label}</span>
         </>
       )}
     </button>

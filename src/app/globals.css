@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /* ============================================
-   TripawAlpha V6 · Monograph Editorial System
-   Warm archival paper + deep ink + antique brass gold
+   TripawAlpha Baseline · Monograph Editorial System
+   Warm archival paper + deep ink + antique brass + cobalt blue
+   100% Red-Green Colorblind Accessible · Zero External Font Blocking
    ============================================ */
 
 @theme {
@@ -11,16 +12,20 @@
   --color-paper-elevated: #ffffff;
   --color-ink: #161614;
   --color-ink-muted: #555148;
-  --color-ink-subtle: #827c70;
+  --color-ink-subtle: #787266;
   --color-gold: #9a7432;
   --color-gold-bright: #b88e44;
   --color-gold-soft: #f2ead8;
   --color-blue: #2563eb;
+  --color-blue-soft: #eff6ff;
+  --color-amber: #b45309;
+  --color-amber-soft: #fef3c7;
   --color-rule: #d6d0c2;
   --color-rule-light: #e6e1d6;
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
-  --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+  /* Latin face first, system CJK face after (prevents Latin glyph fallback distortion) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif: Georgia, "Times New Roman", "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
 }
 
@@ -36,7 +41,36 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  line-height: 1.7;
+  line-height: 1.75;
+}
+
+a,
+button,
+input,
+select {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.55rem 1rem;
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: top 0.15s ease-out;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
 }
 
 .font-editorial {
@@ -50,7 +84,7 @@ body {
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -59,9 +93,20 @@ body {
 }
 
 .animate-fade-up {
-  animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-delay-1 { animation-delay: 0.08s; }
 .animate-delay-2 { animation-delay: 0.16s; }
 .animate-delay-3 { animation-delay: 0.24s; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

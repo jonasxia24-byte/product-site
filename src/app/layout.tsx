@@ -13,6 +13,9 @@ export const metadata: Metadata = {
     template: `%s · ${siteConfig.name}`,
   },
   description: siteConfig.description,
+  alternates: {
+    canonical: siteConfig.url,
+  },
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
@@ -30,6 +33,19 @@ export const metadata: Metadata = {
   },
 };
 
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: `${siteConfig.name} · ${siteConfig.chineseName}`,
+  url: siteConfig.url,
+  description: siteConfig.description,
+  inLanguage: "zh-CN",
+  publisher: {
+    "@type": "Person",
+    name: siteConfig.author,
+  },
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -38,9 +54,20 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--color-paper)] text-[var(--color-ink)]">
+        <a href="#main-content" className="skip-link">
+          跳至正文内容
+        </a>
+
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
+
         <Header />
 
-        <main className="flex-1">{children}</main>
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
 
         {/* Editorial Footer (Single Source of Truth from products.ts + site.ts) */}
         <footer className="border-t border-[var(--color-rule)] bg-[var(--color-paper-card)]">
@@ -53,14 +80,17 @@ export default function RootLayout({
                   className="inline-flex items-center gap-2.5 font-bold text-lg text-[var(--color-ink)] mb-4"
                 >
                   <BrandMark size={24} />
-                  <span>
+                  <span lang="en" className="tracking-[-0.015em]">
                     Tripaw<span className="text-[var(--color-gold)]">Alpha</span>
                   </span>
                 </Link>
                 <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed max-w-xs mb-3">
                   {siteConfig.tagline}。专注于缠论、零师同构笔与系统化交易框架。
                 </p>
-                <p className="font-mono text-xs text-[var(--color-ink-subtle)]">
+                <p
+                  lang="en"
+                  className="font-mono text-xs text-[var(--color-ink-subtle)]"
+                >
                   {siteConfig.englishTagline}
                 </p>
               </div>
@@ -75,7 +105,7 @@ export default function RootLayout({
                     <li key={p.id}>
                       <Link
                         href={`/product/${p.id}`}
-                        className="text-sm text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] transition-colors"
+                        className="text-sm text-[var(--color-ink-muted)] [@media(hover:hover)]:hover:text-[var(--color-ink)] transition-colors"
                       >
                         {p.name}
                       </Link>
@@ -92,7 +122,7 @@ export default function RootLayout({
                 <ul className="space-y-2.5 text-sm text-[var(--color-ink-muted)]">
                   <li>零师同构笔</li>
                   <li>缠论与市场结构</li>
-                  <li>价格行为 (SMC)</li>
+                  <li>价格行为博弈位</li>
                   <li>交易心理与纪律</li>
                   <li>系统化交易框架</li>
                 </ul>
@@ -112,7 +142,7 @@ export default function RootLayout({
                       href={siteConfig.gongzhonghaoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:text-[var(--color-ink)] transition-colors"
+                      className="[@media(hover:hover)]:hover:text-[var(--color-ink)] transition-colors"
                     >
                       公众号：{siteConfig.chineseName}
                     </a>
@@ -122,17 +152,17 @@ export default function RootLayout({
                       href={siteConfig.proToolUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:text-[var(--color-ink)] transition-colors"
+                      className="font-medium text-[var(--color-gold)] [@media(hover:hover)]:hover:text-[var(--color-ink)] transition-colors"
                     >
-                      Pro 画线工具登录
+                      Pro 画线终端登录 ↗
                     </a>
                   </li>
                   <li>
                     <Link
                       href="/#faq"
-                      className="hover:text-[var(--color-ink)] transition-colors"
+                      className="[@media(hover:hover)]:hover:text-[var(--color-ink)] transition-colors"
                     >
-                      常见问题
+                      常见问题与交付说明
                     </Link>
                   </li>
                 </ul>
@@ -141,9 +171,10 @@ export default function RootLayout({
 
             <div className="mt-14 pt-6 border-t border-[var(--color-rule-light)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--color-ink-subtle)] font-mono">
               <span>
-                &copy; {new Date().getFullYear()} {siteConfig.name} · {siteConfig.chineseName}. All rights reserved.
+                &copy; {new Date().getFullYear()} {siteConfig.name} ·{" "}
+                {siteConfig.chineseName}. All rights reserved.
               </span>
-              <span>仅作交易框架研究与工具辅助，不构成任何投资建议</span>
+              <span>风险提示：本站内容仅作交易框架研究与工具辅助，不构成任何投资建议</span>
             </div>
           </div>
         </footer>
